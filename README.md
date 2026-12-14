@@ -1,124 +1,110 @@
 # Background Swapper
 
-Put your own photo behind the DeepSeek Harness.
+Drop your own photo or wallpaper behind the DeepSeek Harness UI. Open **Swap Background** right above Settings in the left sidebar to upload an image, keep a library of favorites, and dial in the opacity, tint, and blur so your chats stay easy to read over it.
 
 <p>
   <img src="screenshot.png" width="48%" alt="The DeepSeek Harness with an ocean photo behind the interface">
   <img src="screenshot3.png" width="48%" alt="The DeepSeek Harness with a blurred space photo behind the interface">
 </p>
 
-Two different backgrounds. The space photo on the right has **Blur** turned up.
-
-**Swap Background** sits just above Settings in the left sidebar. Click it and a
-small panel opens where you add a photo, give it a name, and keep a set of
-favorites. Three presets set the balance between the interface and the photo in
-one click, five sliders fine-tune how the photo looks and how much of it shows
-through, and any balance you like can be saved under its own name.
-
-## What you can do
-
-- **Add a photo.** Drop one on the panel or pick a file, name it, and it becomes
-  your background.
-- **Keep a library.** Every saved photo is listed in **Recent**, newest first,
-  six to a page. Click one to switch to it.
-- **Rename or delete.** A pencil renames an entry, a bin deletes it, and
-  **Remove all photos** empties the library.
-- **Presets.** **Wallpaper**, **Glass** and **Solid** set all three opacity
-  sliders at once, and the one you are on stays lit. **Tint** and **Blur** are
-  left alone, so trying a preset never undoes a photo you tuned.
-- **Save your own look.** **Save current** in the same row keeps the three
-  opacities under a name you choose, so you can try **Glass** and get your own
-  balance back in one click. Your looks sit in the row beside the shipped ones,
-  each with a small × to remove it, and up to six are kept.
-- **Background opacity.** How solid the page behind everything is. Lower it and
-  the photo fills the open space; at 0% the photo is bare. It starts at 20%.
-- **Element opacity.** How solid the cards, inputs and menus over that page are.
-  Raise it to keep text readable while the photo stays bright behind them. It
-  starts at 85%.
-- **Sidebar opacity.** How solid the left column is. It moves on its own, so the
-  navigation can stay readable while the panels go glassy, or the other way
-  round. It starts at 85%.
-- **Tint.** One slider from *Darken 100%* to *Lighten 100%*, for when text is
-  hard to read over a bright photo.
-- **Blur.** Softens the photo, from 0 to 24 pixels.
-- **Turn off.** Hides the photo and puts the interface back the way it was.
-  Nothing is deleted.
+Two different backgrounds, with **Blur** turned up on the space shot on the right.
 
 ## Install
 
-You need the DeepSeek Harness, running either in a browser or in the desktop app.
+All you need is DeepSeek Harness (either the web UI or the desktop app).
 
-1. In the Harness, open **Plugins** in the left sidebar.
-2. Press **Install**.
-3. Paste this repository's address:
+1. Open **Plugins** in the left sidebar and click **Install**.
+2. Paste this repo URL:
 
    ```
    https://github.com/DevTarlow/dsh-background-swapper
    ```
 
-4. Install it, then refresh the page.
+3. Finish the install and refresh the page.
 
-If you would rather work from a local copy, clone the repository and paste the
-folder's full path instead. The install dialog accepts a GitHub address, a
-package name, or a local folder.
-
-The plugin is added to your Harness, so it stays available in every session until
-you remove it.
+If you'd rather run a local clone, paste the full folder path into the install box instead (the dialog takes a GitHub URL, a package name, or a local folder). Once it's installed, the plugin stays active across sessions until you remove it.
 
 ## Using it
 
 ![The Background panel: the current photo, the upload area, the Appearance sliders, and the Recent library](screenshot2.png)
 
-1. Click **Swap Background** above Settings.
-2. Under **Add a photo**, drop an image on the dashed box or press
-   **Choose file**. A photo longer than 2560 pixels on a side is scaled down
-   first, and the panel tells you when that happened.
-3. Type a name and press **Save**. The photo is stored and becomes your
-   background straight away.
-4. Start from a preset in **Appearance** — **Wallpaper**, **Glass** or
-   **Solid** — then adjust the sliders above the library. Everything applies as
-   you drag and is saved a moment after you let go, so there is no Save button
-   for any of it. Once you like what you see, press **Save current**, type a
-   name and press **Save** to keep that balance for later.
-5. Click any thumbnail in **Recent** to switch photos. **Turn off** clears the
-   current one without deleting it.
+1. Click **Swap Background** above Settings to open the panel.
+2. Under **Add a photo**, drop an image onto the box or click **Choose file**. Anything over 2560px on a side gets scaled down in the browser first, and the panel will tell you if it did.
+3. Give it a name and hit **Save**. It swaps in right away.
+4. Pick a look under **Appearance** (**Wallpaper**, **Glass**, or **Solid**) or drag the sliders below it. Everything updates live and auto-saves a moment after you let go.
+5. If you find a slider combo you like, click **Save current**, name it, and hit **Save** so you can jump back to it in one click.
+6. Click any thumbnail in **Recent** to switch photos, or hit **Turn off** to go back to the stock UI without deleting anything.
 
-Press Escape or click anywhere outside the panel to close it.
+Press Escape or click outside the panel whenever you want to close it.
 
-## Your photos
+## Controls and library
 
-Your photos live with the Harness, not inside the plugin:
+The opacity controls are split into three layers so you can show off the photo behind the app while keeping text easy to read:
+
+- **Background opacity** fades the main backdrop behind the app (starts at 20%). Lowering it lets more of the photo fill the empty space; 0% shows the bare photo.
+- **Element opacity** fades cards, inputs, and menus sitting on top (starts at 85%). Bump this up if chats or popups are getting lost in the background.
+- **Sidebar opacity** fades the left navigation column on its own (starts at 85%), so you can keep the sidebar readable while the main area goes glassy, or vice versa.
+- **Tint** runs from *Darken 100%* to *Lighten 100%* to tone down a bright photo behind light text.
+- **Blur** softens the photo from 0 to 24 pixels.
+
+Each slider has a **Reset** link next to it that snaps it back to the default **Wallpaper** value.
+
+The three built-in presets (**Wallpaper**, **Glass**, and **Solid**) only change those three opacity sliders. They leave **Tint** and **Blur** alone, so trying out **Glass** won't mess up a photo adjustment you already set up. You can also save up to six custom looks of your own in that same row (each gets a small × button if you want to remove it later).
+
+**Recent** lists your saved photos newest-first, six per page. You can rename any entry with the pencil icon, delete one with the trash icon, or clear everything with **Remove all photos**.
+
+## Where your photos live
+
+Images and settings are saved inside your Harness data folder, so updating or reinstalling the plugin won't wipe your library:
 
 ```
 ~/.dsh/storages/background-swapper/
-├── index.json      your names, the current photo, the slider settings, and your saved looks
-└── images/         one file per photo
+├── index.json      names, active photo, slider settings, and saved looks
+└── images/         one file per saved photo
 ```
 
-The Harness keeps its data in `~/.dsh` unless you have moved it. On Windows the
-folder is `%USERPROFILE%\.dsh\storages\background-swapper`.
+On Windows, look in `%USERPROFILE%\.dsh\storages\background-swapper` (unless you moved your `.dsh` folder). Because everything lives with the Harness, any browser or desktop window pointed at the same Harness shares the same photos and look.
 
-Because the photos are stored there, the same library and the same look appear
-in every browser you open and in the desktop app, as long as they are pointed at
-the same Harness.
+If you want a backup, copy that folder somewhere safe. If you want a clean slate, delete it and the plugin will recreate an empty one next time it loads.
 
-To back your library up, copy that folder somewhere safe. To start over, delete
-it: the plugin recreates it the next time it loads.
+## Common questions
+
+**The photo is barely visible, or way too strong.**
+Adjust **Background opacity**. Lowering it shows more of the photo behind the page, and raising it makes the backdrop more solid. If all three opacity sliders hit 100%, the photo is completely covered (the panel will tell you if that happens).
+
+**Text is hard to read over my background.**
+Raise **Element opacity** (or **Sidebar opacity** for the left column) to make the UI panels more solid. You can also add some **Darken** tint or **Blur** to calm down a busy photo without hiding it.
+
+**Why does the sidebar look darker than the main area at the same percentage?**
+The sidebar sits over two translucent surfaces stacked together while the main area only has one, so it reads a little more solid at the same number. Drop **Sidebar opacity** slightly if you want them to match.
+
+**What's the difference between Solid and Turn off?**
+**Solid** keeps your photo selected in the background while making the UI 100% opaque over it. **Turn off** clears the active background completely. Both leave your photo saved in **Recent**.
+
+**Where did my saved look go?**
+It shows up right in the preset row next to **Wallpaper**, **Glass**, and **Solid**, with a small × to delete it. Saved looks live in `index.json`, so they sync across any browser or desktop window using the same Harness (up to six total).
+
+**What image formats work?**
+PNG, JPEG, WebP, GIF, and AVIF. Animated GIFs stay animated and are never resized. SVG files are blocked.
+
+**Why did my photo lose its date/location or look slightly different?**
+Anything over 2560px on a side gets scaled down and re-encoded in the browser before upload, which drops camera metadata like the date and location.
+
+**Can I set a different background per chat session?**
+No, one background applies across the whole app.
 
 ## Optional settings
 
-These four values are read from [cordis.patch.yml](cordis.patch.yml) when the
-plugin loads. Change one and restart the Harness.
+You can tweak four defaults in [cordis.patch.yml](cordis.patch.yml) (restart the Harness after editing):
 
-| Setting | Default | What it does |
+| Setting | Default | What it changes |
 | --- | --- | --- |
-| `pageSize` | `6` | How many photos show per page in **Recent**. |
-| `maxImageBytes` | `16777216` (16 MB) | The largest photo that can be uploaded. |
-| `maxDimension` | `2560` | The longest side a photo is scaled down to before it is saved. |
-| `dataDir` | empty | Where the photos go. Empty means the folder shown above. |
+| `pageSize` | `6` | Photos shown per page in **Recent**. |
+| `maxImageBytes` | `16777216` (16 MB) | Largest photo file accepted on upload. |
+| `maxDimension` | `2560` | Longest side an image gets scaled down to before saving. |
+| `dataDir` | empty | Custom folder for photos and `index.json`. Empty uses the default `.dsh` path above. |
 
-If you would rather keep your own values, put the same override in your Harness
-profile's patch file instead, so a later reinstall cannot replace it:
+If you don't want plugin updates to overwrite your tweaks, put the override in your Harness profile's patch file instead:
 
 ```yaml
 - id: background-swapper
@@ -127,69 +113,15 @@ profile's patch file instead, so a later reinstall cannot replace it:
     maxImageBytes: 33554432
 ```
 
-A new install starts on the **Wallpaper** preset — **Background opacity** 20%,
-**Element opacity** and **Sidebar opacity** 85% — with **Tint** *None* and
-**Blur** off. The **Reset** link beside each slider returns it to those values,
-which is the balance **Wallpaper** sets. Looks you save start empty and live in
-`index.json` with the rest of your settings.
-
-## Common questions
-
-**The photo is too faint, or too strong.** Use **Background opacity**. Lower
-shows more photo in the open page, higher makes that page more solid. At 100% the
-photo only shows through the panels and the sidebar; with **Element opacity** and
-**Sidebar opacity** at 100% as well nothing shows at all, and the panel says so.
-
-**The interface is too see-through to read.** Raise **Element opacity**, or
-**Sidebar opacity** if it is the left column that is the problem. Either
-solidifies its own layer without taking the photo off the page, so you no longer
-have to choose between the two. The sliders fade different layers: **Background
-opacity** the page everything sits on, **Element opacity** the panels over it,
-**Sidebar opacity** the left column beside it.
-
-**Text is hard to read over the photo.** Set **Tint** to darken it, or **Blur** to
-soften it. Both keep the effect; raising an opacity slider only hides more of the
-photo behind that layer.
-
-**What do the presets change?** Only the three opacity sliders — the shipped
-ones and anything you save. **Tint** and **Blur** stay exactly where you left
-them, so trying a preset never undoes a tuned photo. **Solid** keeps the photo
-selected but hides it behind a fully opaque interface; **Turn off** clears the
-photo instead. Both leave it in **Recent**, and one click brings it back.
-
-**I saved a look. Where did it go?** Into the preset row, beside **Wallpaper**,
-**Glass** and **Solid**, with a small × on its right to remove it. It is stored
-in `index.json` with the rest of your settings, so it is there in every browser
-and in the desktop app. Six is the most that are kept.
-
-**Why does the sidebar look darker than the rest?** Two see-through surfaces sit
-behind the sidebar and only one behind the main area, so at the same slider
-setting it always reads a little more solid. Lower **Sidebar opacity** to even
-them up.
-
-**Does it work in another browser?** Yes. The library and the settings are stored
-with the Harness, so any browser pointed at it sees the same thing.
-
-**Can each session have its own background?** No. One background applies to the
-whole app.
-
-**What image types can I use?** PNG, JPEG, WebP, GIF and AVIF. Animated GIFs keep
-animating. SVG files are refused.
-
-**My photo looks different after uploading.** Anything longer than 2560 pixels on
-a side is scaled down before it is saved, and a scaled photo is re-encoded, which
-drops camera metadata such as the date and location. Animated GIFs are never
-scaled.
+A fresh install starts on the **Wallpaper** preset (**Background opacity** 20%, **Element opacity** and **Sidebar opacity** 85%) with **Tint** at *None* and **Blur** off. **Reset** next to any slider sends it back to those defaults.
 
 ## Removing it
 
-Open **Plugins**, find **dsh-background-swapper**, and uninstall it. The interface
-goes back to normal immediately. Your photos stay in the folder above, so delete
-that folder yourself if you also want the disk space back.
+Open **Plugins**, find **dsh-background-swapper**, and uninstall it. The UI goes right back to normal. Your saved photos stay in the storage folder above, so delete that folder yourself if you want the disk space back.
 
 ## For developers
 
-Two files plus a storage helper, and no build step.
+Two main files and a storage helper, with no build step:
 
 | File | Runs in | Owns |
 | --- | --- | --- |
@@ -197,51 +129,26 @@ Two files plus a storage helper, and no build step.
 | [store.js](store.js) | the Harness | `index.json` and `images/` on disk |
 | [client.js](client.js) | the browser | the background painter and the sidebar panel |
 
-Things to know before changing it:
+A few things to know before changing it:
 
-- **It imports nothing it is not given.** The Harness side uses only Node
-  built-ins and the browser side only React, which the Web shell already
-  provides. That is what lets it load on a released `dsh` with no build.
-- **The photo is painted on `html::before`**, a fixed pseudo-element behind
-  everything, so the application's own elements are left alone.
-- **The see-through effect redefines the theme's background variables**, using
-  `color-mix()` of the same palette tones they already point to. The aliases are
-  split into the ground the frame and body paint, the panels raised over it, and
-  the sidebar column, and each slider fades one group. No application class name
-  is targeted, so renaming one breaks nothing. A saved look is exactly that
-  group of alphas plus a name, which is why loading one changes nothing else.
-- **Everything the plugin adds is React-rendered**, so unloading it restores the
-  interface exactly. Nothing writes to `document.body` or appends a stylesheet
-  by hand.
-- **Uploads are validated and ids are looked up in the index**, so a request can
-  never name a path on disk. `maxImageBytes` is enforced on the Harness side and
-  `maxDimension` in the browser.
-- **`PATCH /state` refuses a field it does not know** instead of ignoring it.
-  The two halves ship together but load separately — a browser half a version
-  ahead would otherwise have its write answered `200` and dropped, which the
-  panel shows as a setting that saved and then vanished at the next reload.
-- **The slider defaults live in one place**, `DEFAULT_SETTINGS` in
-  [store.js](store.js), and are served with every `GET /list` so the panel's
-  Reset links cannot drift away from them. The panel's **Wallpaper** preset
-  repeats those same numbers, so a fresh library and a Reset both light it up:
-  change one and the other belongs in the same commit.
+- Both halves import only what the runtime gives them (`node:` built-ins on the host, `react` in the browser). That's what lets it load on a released `dsh` with no compile step.
+- The photo paints onto `html::before` behind everything else, leaving the app's own elements untouched.
+- The see-through effect overrides the theme's background CSS variables using `color-mix()` across three groups (backdrop, raised elements, sidebar), so Harness class name changes won't break it.
+- Everything the panel renders goes through React, so disabling or uninstalling the plugin removes all UI and styles without leaving anything behind.
+- Uploads are validated on both sides (`maxImageBytes` on the host, `maxDimension` in the browser), and image IDs are looked up in `index.json` so requests never touch arbitrary disk paths.
+- `PATCH /state` returns `400` if it sees an unknown field. Because the host and browser halves load separately, this stops a newer browser tab from silently dropping a setting on an older host process.
+- Slider defaults live in `DEFAULT_SETTINGS` inside [store.js](store.js) and get returned by `GET /list` so **Reset** stays in sync. The **Wallpaper** preset in [client.js](client.js) mirrors those same numbers, so update both together if you change them.
+
+Run the tests with:
 
 ```sh
 npm test
 ```
 
-Both harnesses run in under a second and need no browser.
-[test/host.test.mjs](test/host.test.mjs) mounts the routes on a bare `node:http`
-server and drives the whole surface over real HTTP.
-[test/client.test.mjs](test/client.test.mjs) loads the browser bundle against a
-stub module loader and checks the registrations, the exact CSS the painter
-emits, and the panel's preset row: loading a shipped look, saving one of your
-own, and removing it.
+Both suites finish in under a second without a browser. [test/host.test.mjs](test/host.test.mjs) mounts the routes on `node:http` and checks the real HTTP surface, and [test/client.test.mjs](test/client.test.mjs) runs the browser bundle against a stub loader to verify registrations, emitted CSS, and the preset row.
 
-Edit `client.js` and refresh the page. Edit `index.js`, `store.js` or
-`cordis.patch.yml` and restart the Harness. [AGENTS.md](AGENTS.md) has the full
-loop.
+Edit `client.js` and refresh the page, or edit `index.js`, `store.js`, or `cordis.patch.yml` and restart the Harness. Check [AGENTS.md](AGENTS.md) for the full dev loop.
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE)
