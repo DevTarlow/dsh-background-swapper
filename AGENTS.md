@@ -2,8 +2,8 @@
 
 This repository is a standalone DeepSeek Harness Web plugin, not part of the
 `deepseek-harness` monorepo. It is its own git repository with its own remote
-(`DevTarlow/dsh-background-swapper`). `/home/hermes/deepseek-harness/AGENTS.md`
-governs the harness source tree; this file governs work here.
+(`DevTarlow/dsh-background-swapper`). The harness source checkout has its own
+`AGENTS.md` that governs that tree; this file governs work here.
 
 ## Layout
 
