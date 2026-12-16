@@ -44,6 +44,7 @@ assert.deepEqual(
   [body.activeId, body.tint, body.backgroundOpacity, body.elementOpacity, body.sidebarOpacity, body.blur],
   [null, 0, 0.2, 0.85, 0.85, 0],
 )
+assert.deepEqual(body.workspaceActiveIds, {})
 // A fresh library starts from the shipped appearance defaults, and reports
 // them so the panel's Reset controls land there instead of on a literal.
 assert.deepEqual(body.defaults, { tint: 0, backgroundOpacity: 0.2, elementOpacity: 0.85, sidebarOpacity: 0.85, blur: 0 })
@@ -195,6 +196,36 @@ assert.deepEqual(
   'a refused body must not have moved anything',
 )
 
+// ── per-workspace photos ────────────────────────────────────────────────────
+// One workspace can remember a photo while another asks for no photo at all
+// without moving the global default. A malformed map or an id the library does
+// not hold is refused, and a refused write leaves the stored map alone.
+response = await call('/state', {
+  method: 'PATCH',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ workspaceActiveIds: { 'workspace-one': id, 'workspace-two': null } }),
+})
+assert.equal(response.status, 200)
+body = await response.json()
+assert.deepEqual(body.workspaceActiveIds, { 'workspace-one': id, 'workspace-two': null })
+
+for (const bad of [
+  { workspaceActiveIds: 'nope' },
+  { workspaceActiveIds: [] },
+  { workspaceActiveIds: { 'workspace-one': 'missing' } },
+  { workspaceActiveIds: { '': id } },
+  { workspaceActiveIds: { 'workspace-one': 7 } },
+]) {
+  const refused = await call('/state', {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(bad),
+  })
+  assert.equal(refused.status, 400, `expected 400 for ${JSON.stringify(bad)}`)
+}
+body = await (await call('/list')).json()
+assert.deepEqual(body.workspaceActiveIds, { 'workspace-one': id, 'workspace-two': null })
+
 response = await call('/state', {
   method: 'PATCH',
   headers: { 'content-type': 'application/json' },
@@ -233,14 +264,20 @@ assert.deepEqual(
   [body.tint, body.backgroundOpacity, body.elementOpacity, body.sidebarOpacity, body.blur],
   [-0.4, 0.6, 0.8, 0.9, 8],
 )
+assert.deepEqual(body.workspaceActiveIds, { 'workspace-one': id, 'workspace-two': null })
 assert.deepEqual(body.presets, SAVED)
 
 // ── delete one, then clear the rest ─────────────────────────────────────────
 response = await call(`/images/${id}`, { method: 'DELETE' })
 assert.equal(response.status, 200)
-assert.equal((await response.json()).activeId, null)
+body = await response.json()
+assert.equal(body.activeId, null)
+// Deleting a photo turns off the workspaces that pointed at it instead of
+// leaving them on a dangling id.
+assert.deepEqual(body.workspaceActiveIds, { 'workspace-one': null, 'workspace-two': null })
 assert.equal((await call(`/images/${id}`)).status, 404)
 
+const extraIds = []
 for (const name of ['one', 'two']) {
   const uploaded = await call('/images', {
     method: 'POST',
@@ -248,11 +285,22 @@ for (const name of ['one', 'two']) {
     body: PNG,
   })
   assert.equal(uploaded.status, 201)
+  extraIds.push((await uploaded.json()).item.id)
 }
+response = await call('/state', {
+  method: 'PATCH',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ workspaceActiveIds: { alpha: extraIds[0], beta: extraIds[1] } }),
+})
+assert.equal(response.status, 200)
+body = await response.json()
+assert.deepEqual(body.workspaceActiveIds, { alpha: extraIds[0], beta: extraIds[1] })
 assert.equal((await (await call('/list')).json()).items.length, 2)
 response = await call('/images', { method: 'DELETE' })
 assert.equal(response.status, 200)
-assert.equal((await response.json()).removed, 2)
+body = await response.json()
+assert.equal(body.removed, 2)
+assert.deepEqual(body.workspaceActiveIds, {})
 assert.deepEqual((await (await call('/list')).json()).items, [])
 
 // ── config validation ───────────────────────────────────────────────────────
@@ -270,6 +318,7 @@ assert.deepEqual(
   [indexFile.tint, indexFile.backgroundOpacity, indexFile.elementOpacity, indexFile.sidebarOpacity, indexFile.blur],
   [-0.4, 0.6, 0.8, 0.9, 8],
 )
+assert.deepEqual(indexFile.workspaceActiveIds, {})
 assert.deepEqual(indexFile.presets, SAVED)
 
 // ── indexes written before every slider had its own field ───────────────────
@@ -288,6 +337,7 @@ assert.deepEqual(
   [body.tint, body.backgroundOpacity, body.elementOpacity, body.sidebarOpacity, body.blur],
   [-0.2, 0.2, 0.3, 0.3, 4],
 )
+assert.deepEqual(body.workspaceActiveIds, {})
 assert.deepEqual(body.presets, [])
 
 // The shape the previous release wrote: the two sliders it had, no sidebar.
@@ -298,6 +348,7 @@ await writeFile(join(splitDir, 'index.json'), `${JSON.stringify({
 await apply({ ...ctx, webServer: { register: registered => { route = registered; return () => {} } } }, { dataDir: splitDir })
 body = await (await call('/list')).json()
 assert.deepEqual([body.backgroundOpacity, body.elementOpacity, body.sidebarOpacity], [0.6, 0.3, 0.3])
+assert.deepEqual(body.workspaceActiveIds, {})
 
 await new Promise(resolve => server.close(resolve))
 await rm(dir, { recursive: true, force: true })

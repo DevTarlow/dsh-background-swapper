@@ -11,7 +11,7 @@
  * - `GET    /images/<id>`     the stored bytes, immutably cacheable
  * - `PATCH  /images/<id>`     rename
  * - `DELETE /images/<id>`     delete
- * - `PATCH  /state`           active background, tint, the surface alphas, blur, saved looks (unknown fields refused)
+ * - `PATCH  /state`           active background, per-workspace backgrounds, tint, the surface alphas, blur, saved looks (unknown fields refused)
  *
  * The module imports `node:` builtins only: it must load on a released `dsh`,
  * where no workspace resolution or build step is available for an out-of-tree
@@ -27,7 +27,7 @@ import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import {
   DEFAULT_SETTINGS, IMAGE_TYPES, MAX_NAME_LENGTH, MAX_PRESETS, MAX_PRESET_NAME_LENGTH, createStore, normalizeBlur,
-  normalizeName, normalizeOpacity, normalizePresets, normalizeTint,
+  normalizeName, normalizeOpacity, normalizePresets, normalizeTint, normalizeWorkspaceActiveIds,
 } from './store.js'
 
 /** Stable Cordis plugin name, matching the bundle row id. */
@@ -56,7 +56,7 @@ export const STATE_ROUTE = `${ROUTE}/state`
  * saved and then vanished at the next reload.
  */
 const STATE_FIELDS = new Set([
-  'activeId', 'tint', 'backgroundOpacity', 'elementOpacity', 'sidebarOpacity', 'blur', 'presets',
+  'activeId', 'workspaceActiveIds', 'tint', 'backgroundOpacity', 'elementOpacity', 'sidebarOpacity', 'blur', 'presets',
 ])
 
 /** Largest JSON request body accepted, in bytes. */
@@ -335,7 +335,7 @@ export async function apply(ctx, config) {
     if (unknown !== undefined) {
       return writeText(res, 400, `${unknown} is not a setting this library stores`)
     }
-    /** @type {{ activeId?: string | null, tint?: number, backgroundOpacity?: number, elementOpacity?: number, sidebarOpacity?: number, blur?: number }} */
+    /** @type {{ activeId?: string | null, workspaceActiveIds?: Record<string, string | null>, tint?: number, backgroundOpacity?: number, elementOpacity?: number, sidebarOpacity?: number, blur?: number }} */
     const patch = {}
     /** @type {import('./store.js').SavedPreset[] | undefined} */
     let savedPresets
@@ -348,6 +348,16 @@ export async function apply(ctx, config) {
         return writeText(res, 400, 'activeId names no background in this library')
       }
       patch.activeId = activeId
+    }
+    if ('workspaceActiveIds' in body) {
+      const workspaceActiveIds = normalizeWorkspaceActiveIds(
+        body.workspaceActiveIds,
+        id => store.get(id) !== undefined,
+      )
+      if (workspaceActiveIds === undefined) {
+        return writeText(res, 400, 'workspaceActiveIds must map workspace ids to a background id or null')
+      }
+      patch.workspaceActiveIds = workspaceActiveIds
     }
     if ('tint' in body) {
       const tint = normalizeTint(body.tint)

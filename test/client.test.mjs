@@ -53,6 +53,10 @@ const shipped = {
 }
 /** The parts of `GET /list` a later assertion varies; the settings stay put. */
 const served = {
+  items: [],
+  activeId: null,
+  workspaceActiveIds: {},
+  supportsWorkspaceMap: true,
   presets: [],
   limits: { pageSize: 6, maxPresets: MAX_PRESETS, maxPresetNameLength: MAX_PRESET_NAME_LENGTH },
 }
@@ -62,10 +66,28 @@ globalThis.fetch = async (url, options) => {
     ok: true,
     status: 200,
     json: async () => ({
-      ok: true, items: [], activeId: null, ...shipped, defaults: { ...shipped },
+      ok: true, items: served.items, activeId: served.activeId, ...shipped, defaults: { ...shipped },
+      ...(served.supportsWorkspaceMap ? { workspaceActiveIds: served.workspaceActiveIds } : {}),
       presets: served.presets, limits: served.limits,
     }),
     text: async () => '',
+  }
+}
+
+/** A tiny observable snapshot store for the injected workspace services. */
+function snapshotStore(initial) {
+  let value = initial
+  const listeners = new Set()
+  return {
+    getSnapshot: () => value,
+    subscribe: listener => {
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
+    },
+    set: next => {
+      value = next
+      for (const listener of [...listeners]) listener()
+    },
   }
 }
 
@@ -166,6 +188,27 @@ hooks.state = () => stateWith(0.5, 0.5, { tint: -1 })
 assert.match(registered[0].component({}).children[0], /rgba\(0, 0, 0, 0\.850\)/)
 hooks.state = () => stateWith(0.5, 0.5, { tint: 1 })
 assert.match(registered[0].component({}).children[0], /rgba\(255, 255, 255, 0\.850\)/)
+
+// The same Harness paints a different photo for each workspace when its map has
+// an entry, while a workspace with no entry still uses the global default and
+// an explicit null turns that workspace's photo off.
+const workspaceState = (workspaceId, workspaceActiveIds, workspaceMapSupported = true) => [{
+  items: [{ id: 'abc', name: 'A' }, { id: 'def', name: 'B' }], activeId: 'abc',
+  workspaceActiveIds, workspaceMapSupported, workspaceId,
+  backgroundOpacity: 0.5, elementOpacity: 0.5, sidebarOpacity: 0.5, blur: 0, tint: 0,
+  limits: {}, error: null, status: 'ready',
+}, () => {}]
+
+hooks.state = () => workspaceState('one', { one: 'abc', two: 'def' })
+assert.match(registered[0].component({}).children[0], /url\("\/__background-swapper\/images\/abc"\)/)
+hooks.state = () => workspaceState('two', { one: 'abc', two: 'def' })
+assert.match(registered[0].component({}).children[0], /url\("\/__background-swapper\/images\/def"\)/)
+hooks.state = () => workspaceState('three', { one: 'abc', two: 'def' })
+assert.match(registered[0].component({}).children[0], /url\("\/__background-swapper\/images\/abc"\)/)
+hooks.state = () => workspaceState('one', { one: null })
+assert.equal(registered[0].component({}), null, 'a workspace explicitly turned off paints nothing')
+hooks.state = () => workspaceState('one', { one: 'def' }, false)
+assert.match(registered[0].component({}).children[0], /url\("\/__background-swapper\/images\/abc"\)/)
 
 // ── the panel ───────────────────────────────────────────────────────────────
 // The painter harness above never renders SwapBackground: it reads fabricated
@@ -353,5 +396,90 @@ const limitNotes = findAll(
   node => node.type === 'p' && String(node.children?.[0] ?? '').includes('Remove one to save another'),
 )
 assert.equal(limitNotes.length, 1, 'the limit has to explain how to get past it')
+
+// ── workspace-scoped picks through the injected services ────────────────────
+served.items = [
+  { id: 'abc', name: 'Photo A' },
+  { id: 'def', name: 'Photo B' },
+]
+served.activeId = 'abc'
+served.workspaceActiveIds = { one: 'abc', two: 'def' }
+served.presets = []
+served.limits = { pageSize: 6, maxPresets: MAX_PRESETS, maxPresetNameLength: MAX_PRESET_NAME_LENGTH }
+served.supportsWorkspaceMap = true
+
+const sessionStore = snapshotStore({
+  ids: ['s-one'],
+  byId: { 's-one': { id: 's-one', retainedBy: { mainView: 1 } } },
+})
+const workspaceStore = snapshotStore({
+  items: [{ workspaceId: 'one', sessionIds: ['s-one'] }],
+})
+const services = { sessions: { list: sessionStore }, workspaces: { list: workspaceStore } }
+const scope = { get: name => services[name], effect: fn => fn() }
+const workspacePlugin = captured.factory(specifier => {
+  if (specifier === 'react') return PanelReact
+  throw new Error(`unexpected module request: ${specifier}`)
+})
+const workspaceRegistered = []
+workspacePlugin.apply({
+  slots: {
+    inject: (key, callback) => { callback() },
+    register: (options, component) => { workspaceRegistered.push({ options, component }); return () => {} },
+  },
+  inject: (names, callback) => {
+    if (names.every(name => name in services)) callback(scope)
+  },
+})
+await new Promise(resolve => { setTimeout(resolve, 0) })
+
+const renderWorkspacePanel = () => { hookCall = 0; return workspaceRegistered[1].component({ wide: true }) }
+const currentName = () => findAll(
+  renderWorkspacePanel(),
+  node => node.props?.className === 'dsh-bgs-currentName',
+)[0]?.children[0]
+const thumbNamed = name => findAll(
+  renderWorkspacePanel(),
+  node => node.type === 'button' && node.props?.className === 'dsh-bgs-thumb' && node.props?.title === name,
+)[0]
+
+assert.equal(currentName(), 'Photo A')
+workspaceStore.set({ items: [{ workspaceId: 'two', sessionIds: ['s-one'] }] })
+assert.equal(currentName(), 'Photo B')
+workspaceStore.set({ items: [{ workspaceId: 'one', sessionIds: ['s-one'] }] })
+assert.equal(currentName(), 'Photo A')
+
+await flushWrite(() => { thumbNamed('Photo B').props.onClick() })
+assert.deepEqual(writes().at(-1), {
+  activeId: 'def',
+  workspaceActiveIds: { one: 'def', two: 'def' },
+})
+assert.equal(currentName(), 'Photo B')
+
+// An older host does not publish the map; the same panel falls back to the
+// single global choice instead of sending a field that host would refuse.
+served.supportsWorkspaceMap = false
+const legacyPlugin = captured.factory(specifier => {
+  if (specifier === 'react') return PanelReact
+  throw new Error(`unexpected module request: ${specifier}`)
+})
+const legacyRegistered = []
+legacyPlugin.apply({
+  slots: {
+    inject: (key, callback) => { callback() },
+    register: (options, component) => { legacyRegistered.push({ options, component }); return () => {} },
+  },
+  inject: (names, callback) => {
+    if (names.every(name => name in services)) callback(scope)
+  },
+})
+await new Promise(resolve => { setTimeout(resolve, 0) })
+const legacyRender = () => { hookCall = 0; return legacyRegistered[1].component({ wide: true }) }
+const legacyThumb = name => findAll(
+  legacyRender(),
+  node => node.type === 'button' && node.props?.className === 'dsh-bgs-thumb' && node.props?.title === name,
+)[0]
+await flushWrite(() => { legacyThumb('Photo B').props.onClick() })
+assert.deepEqual(writes().at(-1), { activeId: 'def' })
 
 console.log('client half: all assertions passed')

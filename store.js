@@ -4,7 +4,7 @@
  * The library is one JSON index beside the image files it describes:
  *
  * ```text
- * <dir>/index.json          { version, items[], activeId, tint, backgroundOpacity, elementOpacity, sidebarOpacity, blur, presets[] }
+ * <dir>/index.json          { version, items[], activeId, workspaceActiveIds, tint, backgroundOpacity, elementOpacity, sidebarOpacity, blur, presets[] }
  * <dir>/images/<id>.<ext>   one file per item, named by the item's opaque id
  * ```
  *
@@ -58,6 +58,7 @@ export const IMAGE_TYPES = new Map([
  */
 export const DEFAULT_SETTINGS = Object.freeze({
   activeId: null,
+  workspaceActiveIds: Object.freeze({}),
   tint: 0,
   backgroundOpacity: 0.2,
   elementOpacity: 0.85,
@@ -69,6 +70,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
  * The appearance preferences stored beside the library.
  * @typedef {object} Settings
  * @property {string | null} activeId - Background currently painted, or null for none.
+ * @property {Record<string, string | null>} workspaceActiveIds - Per-workspace background overrides, keyed by workspace id. A missing entry falls back to activeId; null turns that workspace's photo off.
  * @property {number} tint - Darken-to-lighten wash over the photo, from -1 to 1.
  * @property {number} backgroundOpacity - Alpha of the ground behind the interface, from 0 to 1.
  * @property {number} elementOpacity - Alpha of the panels, cards and menus raised over that ground, from 0 to 1.
@@ -184,6 +186,44 @@ export function normalizePresets(value) {
 }
 
 /**
+ * Normalize the optional per-workspace active-photo map.
+ *
+ * The map stores either a background id or null for "explicitly off" under each
+ * workspace id; a missing entry means the workspace follows the global
+ * `activeId`. The whole value has to be a plain object. An API write refuses an
+ * unusable entry so it cannot silently drop a workspace's choice, while the
+ * index loader drops stale entries instead of losing every workspace's choice.
+ *
+ * @param {unknown} value - Candidate map.
+ * @param {(id: string) => boolean} hasItem - Whether a background id is in the library.
+ * @param {{ dropInvalid?: boolean }} [options] - Loader leniency for unusable entries.
+ * @returns {Record<string, string | null> | undefined} The normalized map, or undefined when the map's own shape is wrong.
+ */
+export function normalizeWorkspaceActiveIds(value, hasItem, options = {}) {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
+  const { dropInvalid = false } = options
+  const entries = []
+  for (const [workspaceId, activeId] of Object.entries(value)) {
+    if (workspaceId === '') {
+      if (dropInvalid) continue
+      return undefined
+    }
+    if (activeId === null) {
+      entries.push([workspaceId, null])
+      continue
+    }
+    if (typeof activeId !== 'string' || activeId === '' || !hasItem(activeId)) {
+      if (dropInvalid) continue
+      return undefined
+    }
+    entries.push([workspaceId, activeId])
+  }
+  // Object.fromEntries defines own properties, so a workspace id such as
+  // "__proto__" cannot write through to the prototype chain.
+  return Object.fromEntries(entries)
+}
+
+/**
  * Rebuild one item from stored JSON.
  * @param {unknown} raw - Candidate value from the index.
  * @returns {BackgroundItem | undefined} The item, or undefined when a required field is missing or wrong.
@@ -214,7 +254,7 @@ export async function createStore({ dir, warn }) {
   /** @type {BackgroundItem[]} */
   let items = []
   /** @type {Settings} */
-  let settings = { ...DEFAULT_SETTINGS }
+  let settings = { ...DEFAULT_SETTINGS, workspaceActiveIds: {} }
   /** @type {SavedPreset[]} */
   let presets = []
   let writeChain = Promise.resolve()
@@ -258,10 +298,19 @@ export async function createStore({ dir, warn }) {
       kept.push(item)
     }
     items = kept
+    const keptIds = new Set(kept.map(item => item.id))
+    const storedWorkspaces = parsed.workspaceActiveIds
+    const workspaceActiveIds = storedWorkspaces === undefined
+      ? {}
+      : normalizeWorkspaceActiveIds(storedWorkspaces, id => keptIds.has(id), { dropInvalid: true })
+    if (storedWorkspaces !== undefined && workspaceActiveIds === undefined) {
+      warn('workspace backgrounds were not a readable map; starting with none')
+    }
     settings = {
       activeId: typeof parsed.activeId === 'string' && kept.some(item => item.id === parsed.activeId)
         ? parsed.activeId
         : null,
+      workspaceActiveIds: workspaceActiveIds ?? {},
       tint: normalizeTint(parsed.tint) ?? DEFAULT_SETTINGS.tint,
       backgroundOpacity: normalizeOpacity(parsed.backgroundOpacity) ?? DEFAULT_SETTINGS.backgroundOpacity,
       // An index written before the sliders were split stored one alpha for
@@ -398,6 +447,11 @@ export async function createStore({ dir, warn }) {
         const index = items.findIndex(item => item.id === id)
         const [item] = items.splice(index, 1)
         if (settings.activeId === item.id) settings.activeId = null
+        for (const workspaceId of Object.keys(settings.workspaceActiveIds)) {
+          if (settings.workspaceActiveIds[workspaceId] === item.id) {
+            settings.workspaceActiveIds[workspaceId] = null
+          }
+        }
         // A missing file is not a failure: the index no longer references it.
         await unlink(join(imagesDir, item.file)).catch(() => undefined)
         return true
@@ -413,6 +467,7 @@ export async function createStore({ dir, warn }) {
         const removed = items
         items = []
         settings.activeId = null
+        settings.workspaceActiveIds = {}
         for (const item of removed) {
           await unlink(join(imagesDir, item.file)).catch(() => undefined)
         }
@@ -425,28 +480,41 @@ export async function createStore({ dir, warn }) {
      * @returns {Settings} A detached copy.
      */
     settings() {
-      return { ...settings }
+      return { ...settings, workspaceActiveIds: { ...settings.workspaceActiveIds } }
     },
 
     /**
      * Apply a validated settings patch.
-     * @param {{ activeId?: string | null, tint?: number, backgroundOpacity?: number, elementOpacity?: number, sidebarOpacity?: number, blur?: number }} patch - Fields to replace.
+     * @param {{ activeId?: string | null, workspaceActiveIds?: Record<string, string | null>, tint?: number, backgroundOpacity?: number, elementOpacity?: number, sidebarOpacity?: number, blur?: number }} patch - Fields to replace.
      * @returns {Promise<Settings>} The new settings.
      * @throws {Error} When `activeId` names an item that does not exist.
      */
     async updateSettings(patch) {
       return serialize(() => {
+        const nextWorkspaceActiveIds = 'workspaceActiveIds' in patch
+          ? patch.workspaceActiveIds ?? {}
+          : undefined
         if ('activeId' in patch) {
           const next = patch.activeId ?? null
           if (next !== null && get(next) === undefined) throw new Error(`store: no background ${next}`)
-          settings.activeId = next
+        }
+        if (nextWorkspaceActiveIds !== undefined) {
+          for (const activeId of Object.values(nextWorkspaceActiveIds)) {
+            if (activeId !== null && get(activeId) === undefined) {
+              throw new Error(`store: no background ${activeId}`)
+            }
+          }
+        }
+        if ('activeId' in patch) settings.activeId = patch.activeId ?? null
+        if (nextWorkspaceActiveIds !== undefined) {
+          settings.workspaceActiveIds = { ...nextWorkspaceActiveIds }
         }
         if (patch.tint !== undefined) settings.tint = patch.tint
         if (patch.backgroundOpacity !== undefined) settings.backgroundOpacity = patch.backgroundOpacity
         if (patch.elementOpacity !== undefined) settings.elementOpacity = patch.elementOpacity
         if (patch.sidebarOpacity !== undefined) settings.sidebarOpacity = patch.sidebarOpacity
         if (patch.blur !== undefined) settings.blur = patch.blur
-        return { ...settings }
+        return { ...settings, workspaceActiveIds: { ...settings.workspaceActiveIds } }
       })
     },
 

@@ -30,10 +30,10 @@ If you'd rather run a local clone, paste the full folder path into the install b
 
 1. Click **Swap Background** above Settings to open the panel.
 2. Under **Add a photo**, drop an image onto the box or click **Choose file**. Anything over 2560px on a side gets scaled down in the browser first, and the panel will tell you if it did.
-3. Give it a name and hit **Save**. It swaps in right away.
+3. Give it a name and hit **Save**. It swaps in right away for the workspace you're in.
 4. Pick a look under **Appearance** (**Wallpaper**, **Glass**, or **Solid**) or drag the sliders below it. Everything updates live and auto-saves a moment after you let go.
 5. If you find a slider combo you like, click **Save current**, name it, and hit **Save** so you can jump back to it in one click.
-6. Click any thumbnail in **Recent** to switch photos, or hit **Turn off** to go back to the stock UI without deleting anything.
+6. Click any thumbnail in **Recent** to switch the current workspace's photo, or hit **Turn off** to go back to the stock UI without deleting anything.
 
 Press Escape or click outside the panel whenever you want to close it.
 
@@ -59,7 +59,7 @@ Images and settings are saved inside your Harness data folder, so updating or re
 
 ```
 ~/.dsh/storages/background-swapper/
-├── index.json      names, active photo, slider settings, and saved looks
+├── index.json      names, active photos, slider settings, and saved looks
 └── images/         one file per saved photo
 ```
 
@@ -90,8 +90,11 @@ PNG, JPEG, WebP, GIF, and AVIF. Animated GIFs stay animated and are never resize
 **Why did my photo lose its date/location or look slightly different?**
 Anything over 2560px on a side gets scaled down and re-encoded in the browser before upload, which drops camera metadata like the date and location.
 
+**Can I set a different background per workspace?**
+Yes. Pick a photo while a workspace is open and that workspace remembers it, so switching workspaces swaps between their photos. A workspace with no photo of its own follows the global default, which is the most recent photo you picked. Turning a workspace's photo off keeps it off even if the default changes.
+
 **Can I set a different background per chat session?**
-No, one background applies across the whole app.
+No. Background choices follow workspaces, not individual chats or side conversations.
 
 ## Optional settings
 

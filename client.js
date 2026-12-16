@@ -247,6 +247,9 @@ window.__ModuleLoader__.load({
       status: 'loading',
       items: [],
       activeId: null,
+      workspaceActiveIds: {},
+      workspaceMapSupported: false,
+      workspaceId: null,
       presets: [],
       ...UNKNOWN.settings,
       defaults: UNKNOWN.settings,
@@ -292,6 +295,32 @@ window.__ModuleLoader__.load({
         && typeof value.blur === 'number'
     }
 
+    /** Whether a payload member carries a workspace-photo map. */
+    function isWorkspaceActiveIds(value) {
+      return typeof value === 'object' && value !== null && !Array.isArray(value)
+    }
+
+    /** Copy a workspace-photo map from the host, dropping unusable entries. */
+    function readWorkspaceActiveIds(value) {
+      const entries = []
+      for (const [workspaceId, activeId] of Object.entries(value)) {
+        if (workspaceId === '') continue
+        if (activeId === null || (typeof activeId === 'string' && activeId !== '')) {
+          entries.push([workspaceId, activeId])
+        }
+      }
+      return Object.fromEntries(entries)
+    }
+
+    /** The photo active in the current workspace, falling back to the global default. */
+    function resolvedActiveId(state) {
+      if (state.workspaceMapSupported && state.workspaceId !== null
+        && Object.hasOwn(state.workspaceActiveIds, state.workspaceId)) {
+        return state.workspaceActiveIds[state.workspaceId]
+      }
+      return state.activeId
+    }
+
     // ── host transport ──────────────────────────────────────────────────────
 
     /** Address one stored image. */
@@ -320,10 +349,13 @@ window.__ModuleLoader__.load({
 
     /** Fold a library payload into the snapshot. */
     function absorb(payload) {
+      const hasWorkspaceMap = isWorkspaceActiveIds(payload.workspaceActiveIds)
       publish({
         status: 'ready',
         items: Array.isArray(payload.items) ? payload.items : [],
         activeId: typeof payload.activeId === 'string' ? payload.activeId : null,
+        workspaceActiveIds: hasWorkspaceMap ? readWorkspaceActiveIds(payload.workspaceActiveIds) : {},
+        workspaceMapSupported: hasWorkspaceMap,
         presets: Array.isArray(payload.presets) ? payload.presets : [],
         tint: typeof payload.tint === 'number' ? payload.tint : UNKNOWN.settings.tint,
         backgroundOpacity: typeof payload.backgroundOpacity === 'number'
@@ -418,7 +450,7 @@ window.__ModuleLoader__.load({
      * @returns {string | null} CSS text, or null when no background is active.
      */
     function paintCss(state) {
-      const item = state.items.find(candidate => candidate.id === state.activeId)
+      const item = state.items.find(candidate => candidate.id === resolvedActiveId(state))
       if (item === undefined) return null
       const ground = surfaceRules(alphaPercent(state.backgroundOpacity), BACKGROUND_TOKENS)
       const elements = surfaceRules(alphaPercent(state.elementOpacity), ELEMENT_TOKENS)
@@ -455,8 +487,9 @@ window.__ModuleLoader__.load({
       const css = useMemo(
         () => paintCss(state),
         [
-          state.activeId, state.backgroundOpacity, state.elementOpacity, state.sidebarOpacity,
-          state.blur, state.tint, state.items,
+          state.activeId, state.workspaceActiveIds, state.workspaceMapSupported, state.workspaceId,
+          state.backgroundOpacity, state.elementOpacity, state.sidebarOpacity, state.blur, state.tint,
+          state.items,
         ],
       )
       if (css === null) return null
@@ -633,7 +666,8 @@ window.__ModuleLoader__.load({
 
       const pageCount = Math.max(1, Math.ceil(state.items.length / Math.max(1, state.limits.pageSize)))
       const current = Math.min(page, pageCount)
-      const activeItem = state.items.find(item => item.id === state.activeId) ?? null
+      const activeId = resolvedActiveId(state)
+      const activeItem = state.items.find(item => item.id === activeId) ?? null
 
       // Place the panel against the trigger, clamped to the viewport.
       useEffect(() => {
@@ -752,11 +786,24 @@ window.__ModuleLoader__.load({
             busy: 'uploading',
             note: prepared.resized ? STRINGS.resized(state.limits.maxDimension) : '',
           })
-          await api('/images', {
+          const uploaded = await api('/images', {
             method: 'POST',
             headers: { 'content-type': prepared.type, 'x-background-name': encodeURIComponent(name) },
             body: prepared.blob,
           })
+          const workspaceId = snapshot.workspaceId
+          if (snapshot.workspaceMapSupported && workspaceId !== null
+            && typeof uploaded?.item?.id === 'string') {
+            const baseMap = isWorkspaceActiveIds(uploaded.workspaceActiveIds)
+              ? readWorkspaceActiveIds(uploaded.workspaceActiveIds)
+              : snapshot.workspaceActiveIds
+            const workspaceActiveIds = { ...baseMap, [workspaceId]: uploaded.item.id }
+            await api('/state', {
+              method: 'PATCH',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ workspaceActiveIds }),
+            })
+          }
           setDraft(previous => {
             if (previous !== null) URL.revokeObjectURL(previous.preview)
             return null
@@ -769,8 +816,15 @@ window.__ModuleLoader__.load({
       }, [draft, state.limits])
 
       const pick = useCallback(id => {
-        publish({ activeId: id })
-        persistSettings({ activeId: id })
+        const workspaceId = snapshot.workspaceId
+        if (snapshot.workspaceMapSupported && workspaceId !== null) {
+          const workspaceActiveIds = { ...snapshot.workspaceActiveIds, [workspaceId]: id }
+          publish({ activeId: id, workspaceActiveIds })
+          persistSettings({ activeId: id, workspaceActiveIds })
+        } else {
+          publish({ activeId: id })
+          persistSettings({ activeId: id })
+        }
       }, [])
 
       const renameItem = useCallback(async (id, name) => {
@@ -874,7 +928,7 @@ window.__ModuleLoader__.load({
       }
 
       const tile = item => {
-        const isActive = item.id === state.activeId
+        const isActive = item.id === activeId
         if (renaming !== null && renaming.id === item.id) {
           return h('li', { key: item.id, className: 'dsh-bgs-tile' },
             h('div', { className: 'dsh-bgs-tileRename' },
@@ -1342,8 +1396,56 @@ window.__ModuleLoader__.load({
 .dsh-bgs-file { display: none; }
 `
 
+    /**
+     * Resolve the workspace the main view currently shows.
+     * @param {object} sessions - Injected sessions service.
+     * @param {object} workspaces - Injected workspaces service.
+     * @returns {string | null} Current workspace id, or null when none is selected.
+     */
+    function currentWorkspaceId(sessions, workspaces) {
+      const sessionList = sessions?.list?.getSnapshot?.()
+      const workspaceList = workspaces?.list?.getSnapshot?.()
+      if (sessionList === undefined || workspaceList === undefined) return null
+      const activeSession = Object.values(sessionList.byId ?? {}).find(
+        row => (row.retainedBy?.mainView ?? 0) > 0,
+      )
+      if (activeSession === undefined) return null
+      const workspace = (workspaceList.items ?? []).find(
+        item => Array.isArray(item.sessionIds) && item.sessionIds.includes(activeSession.id),
+      )
+      return typeof workspace?.workspaceId === 'string' ? workspace.workspaceId : null
+    }
+
+    /**
+     * Follow the Harness's current workspace so the painter can pick its photo.
+     * Optional: a profile without the workspace services keeps the global photo.
+     * @param {object} ctx - Client plugin context.
+     */
+    function watchWorkspace(ctx) {
+      if (typeof ctx.inject !== 'function') return
+      ctx.inject(['sessions', 'workspaces'], scope => {
+        const sessions = scope.get('sessions')
+        const workspaces = scope.get('workspaces')
+        if (sessions === undefined || workspaces === undefined) return
+        const sync = () => {
+          const workspaceId = currentWorkspaceId(sessions, workspaces)
+          if (snapshot.workspaceId !== workspaceId) publish({ workspaceId })
+        }
+        scope.effect(() => {
+          const stopSessions = sessions.list.subscribe(sync)
+          const stopWorkspaces = workspaces.list.subscribe(sync)
+          sync()
+          return () => {
+            stopSessions()
+            stopWorkspaces()
+          }
+        }, 'background-swapper: current workspace')
+      })
+    }
+
     /** Register both contributions for the Client run's lifetime. */
     function apply(ctx) {
+      watchWorkspace(ctx)
       ctx.slots.inject('shell.overlay', () => ctx.slots.register({
         name: 'shell.overlay',
         id: 'background-swapper-paint',
