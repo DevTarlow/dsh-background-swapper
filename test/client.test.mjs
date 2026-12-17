@@ -456,6 +456,47 @@ assert.deepEqual(writes().at(-1), {
 })
 assert.equal(currentName(), 'Photo B')
 
+const turnOffButton = () => findAll(
+  renderWorkspacePanel(),
+  node => node.type === 'button' && node.children?.[0] === 'Turn off',
+)[0]
+const followGlobalButton = () => findAll(
+  renderWorkspacePanel(),
+  node => node.type === 'button' && node.children?.[0] === 'Follow global default',
+)[0]
+const workspacePainter = () => { hookCall = 0; return workspaceRegistered[0].component({}) }
+
+// Turning off a workspace that already has an override only writes that null
+// into the map; it must not move the global photo another workspace follows.
+await flushWrite(() => { turnOffButton().props.onClick() })
+assert.deepEqual(writes().at(-1), { workspaceActiveIds: { one: null, two: 'def' } })
+assert.equal(workspacePainter(), null, 'the turned-off workspace paints nothing')
+workspaceStore.set({ items: [{ workspaceId: 'three', sessionIds: ['s-one'] }] })
+assert.match(
+  workspacePainter().children[0],
+  /url\("\/__background-swapper\/images\/def"\)/,
+  'a workspace following the global default keeps the global photo',
+)
+
+// Turning off a workspace with no override records an explicit null, again
+// leaving the global photo alone for every workspace that follows it.
+assert.equal(currentName(), 'Photo B')
+await flushWrite(() => { turnOffButton().props.onClick() })
+assert.deepEqual(writes().at(-1), { workspaceActiveIds: { one: null, two: 'def', three: null } })
+assert.equal(workspacePainter(), null)
+workspaceStore.set({ items: [{ workspaceId: 'four', sessionIds: ['s-one'] }] })
+assert.match(workspacePainter().children[0], /url\("\/__background-swapper\/images\/def"\)/)
+
+// Following the global default deletes the workspace's entry, which is a
+// different choice from turning it off: the global photo shows again.
+workspaceStore.set({ items: [{ workspaceId: 'one', sessionIds: ['s-one'] }] })
+assert.equal(workspacePainter(), null)
+assert.equal(turnOffButton(), undefined)
+await flushWrite(() => { followGlobalButton().props.onClick() })
+assert.deepEqual(writes().at(-1), { workspaceActiveIds: { two: 'def', three: null } })
+assert.equal(currentName(), 'Photo B')
+assert.match(workspacePainter().children[0], /url\("\/__background-swapper\/images\/def"\)/)
+
 // An older host does not publish the map; the same panel falls back to the
 // single global choice instead of sending a field that host would refuse.
 served.supportsWorkspaceMap = false
@@ -481,5 +522,11 @@ const legacyThumb = name => findAll(
 )[0]
 await flushWrite(() => { legacyThumb('Photo B').props.onClick() })
 assert.deepEqual(writes().at(-1), { activeId: 'def' })
+const legacyTurnOff = findAll(
+  legacyRender(),
+  node => node.type === 'button' && node.children?.[0] === 'Turn off',
+)[0]
+await flushWrite(() => { legacyTurnOff.props.onClick() })
+assert.deepEqual(writes().at(-1), { activeId: null })
 
 console.log('client half: all assertions passed')

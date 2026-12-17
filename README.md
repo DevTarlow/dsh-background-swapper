@@ -33,7 +33,7 @@ If you'd rather run a local clone, paste the full folder path into the install b
 3. Give it a name and hit **Save**. It swaps in right away for the workspace you're in.
 4. Pick a look under **Appearance** (**Wallpaper**, **Glass**, or **Solid**) or drag the sliders below it. Everything updates live and auto-saves a moment after you let go.
 5. If you find a slider combo you like, click **Save current**, name it, and hit **Save** so you can jump back to it in one click.
-6. Click any thumbnail in **Recent** to switch the current workspace's photo, or hit **Turn off** to go back to the stock UI without deleting anything.
+6. Click any thumbnail in **Recent** to switch the current workspace's photo, or hit **Turn off** to go back to the stock UI without deleting anything. If the workspace has its own photo, **Follow global default** returns it to whatever photo the other workspaces use.
 
 Press Escape or click outside the panel whenever you want to close it.
 
@@ -91,7 +91,7 @@ PNG, JPEG, WebP, GIF, and AVIF. Animated GIFs stay animated and are never resize
 Anything over 2560px on a side gets scaled down and re-encoded in the browser before upload, which drops camera metadata like the date and location.
 
 **Can I set a different background per workspace?**
-Yes. Pick a photo while a workspace is open and that workspace remembers it, so switching workspaces swaps between their photos. A workspace with no photo of its own follows the global default, which is the most recent photo you picked. Turning a workspace's photo off keeps it off even if the default changes.
+Yes. Pick a photo while a workspace is open and that workspace remembers it, so switching workspaces swaps between their photos. A workspace with no photo of its own follows the global default, which is the most recent photo you picked. Turning a workspace's photo off keeps it off even if the default changes; **Follow global default** drops that workspace's own choice and picks up the default again.
 
 **Can I set a different background per chat session?**
 No. Background choices follow workspaces, not individual chats or side conversations.

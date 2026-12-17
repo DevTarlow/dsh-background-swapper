@@ -41,6 +41,7 @@ window.__ModuleLoader__.load({
       current: 'Current',
       noBackground: 'No background',
       turnOff: 'Turn off',
+      followGlobal: 'Follow global default',
       appearance: 'Appearance',
       addPhoto: 'Add a photo',
       dropHint: 'Drop a photo here',
@@ -668,6 +669,8 @@ window.__ModuleLoader__.load({
       const current = Math.min(page, pageCount)
       const activeId = resolvedActiveId(state)
       const activeItem = state.items.find(item => item.id === activeId) ?? null
+      const workspaceHasOverride = state.workspaceMapSupported && state.workspaceId !== null
+        && Object.hasOwn(state.workspaceActiveIds, state.workspaceId)
 
       // Place the panel against the trigger, clamped to the viewport.
       useEffect(() => {
@@ -819,12 +822,27 @@ window.__ModuleLoader__.load({
         const workspaceId = snapshot.workspaceId
         if (snapshot.workspaceMapSupported && workspaceId !== null) {
           const workspaceActiveIds = { ...snapshot.workspaceActiveIds, [workspaceId]: id }
-          publish({ activeId: id, workspaceActiveIds })
-          persistSettings({ activeId: id, workspaceActiveIds })
+          if (id === null) {
+            publish({ workspaceActiveIds })
+            persistSettings({ workspaceActiveIds })
+          } else {
+            publish({ activeId: id, workspaceActiveIds })
+            persistSettings({ activeId: id, workspaceActiveIds })
+          }
         } else {
           publish({ activeId: id })
           persistSettings({ activeId: id })
         }
+      }, [])
+
+      const followGlobalDefault = useCallback(() => {
+        const workspaceId = snapshot.workspaceId
+        if (!snapshot.workspaceMapSupported || workspaceId === null) return
+        if (!Object.hasOwn(snapshot.workspaceActiveIds, workspaceId)) return
+        const workspaceActiveIds = { ...snapshot.workspaceActiveIds }
+        delete workspaceActiveIds[workspaceId]
+        publish({ workspaceActiveIds })
+        persistSettings({ workspaceActiveIds })
       }, [])
 
       const renameItem = useCallback(async (id, name) => {
@@ -1030,7 +1048,16 @@ window.__ModuleLoader__.load({
           h('section', { className: 'dsh-bgs-section' },
             h('h3', { className: 'dsh-bgs-heading' }, STRINGS.current),
             activeItem === null
-              ? h('p', { className: 'dsh-bgs-note' }, STRINGS.noBackground)
+              ? h('div', null,
+                h('p', { className: 'dsh-bgs-note' }, STRINGS.noBackground),
+                workspaceHasOverride
+                  ? h('div', { className: 'dsh-bgs-currentRow' },
+                    h('button', {
+                      type: 'button',
+                      className: 'dsh-bgs-small',
+                      onClick: () => { followGlobalDefault() },
+                    }, STRINGS.followGlobal))
+                  : null)
               : h('div', null,
                 h('div', { className: 'dsh-bgs-preview' },
                   h('img', { src: imageUrl(activeItem.id), alt: '' })),
@@ -1040,7 +1067,14 @@ window.__ModuleLoader__.load({
                     type: 'button',
                     className: 'dsh-bgs-small',
                     onClick: () => { pick(null) },
-                  }, STRINGS.turnOff)),
+                  }, STRINGS.turnOff),
+                  workspaceHasOverride
+                    ? h('button', {
+                      type: 'button',
+                      className: 'dsh-bgs-small',
+                      onClick: () => { followGlobalDefault() },
+                    }, STRINGS.followGlobal)
+                    : null),
                 state.backgroundOpacity >= 0.99 && state.elementOpacity >= 0.99
                   && state.sidebarOpacity >= 0.99
                   ? h('p', { className: 'dsh-bgs-note' }, STRINGS.solidHint)

@@ -226,6 +226,24 @@ for (const bad of [
 body = await (await call('/list')).json()
 assert.deepEqual(body.workspaceActiveIds, { 'workspace-one': id, 'workspace-two': null })
 
+// Omitting a workspace's entry is how it returns to following the global
+// default; the other entries and the global choice stay put.
+response = await call('/state', {
+  method: 'PATCH',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ workspaceActiveIds: { 'workspace-two': null } }),
+})
+assert.equal(response.status, 200)
+body = await response.json()
+assert.deepEqual(body.workspaceActiveIds, { 'workspace-two': null })
+assert.equal(body.activeId, id)
+response = await call('/state', {
+  method: 'PATCH',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ workspaceActiveIds: { 'workspace-one': id, 'workspace-two': null } }),
+})
+assert.equal(response.status, 200)
+
 response = await call('/state', {
   method: 'PATCH',
   headers: { 'content-type': 'application/json' },
